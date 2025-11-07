@@ -1,0 +1,285 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Multi-Mode Brain Simulator — Demo</title>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;600;700;800&display=swap" rel="stylesheet">
+  <style>
+    :root{
+      --bg:#0f1724; --card:#071127; --accent:#0b73ff; --muted:#9aa7c7; --glass: rgba(255,255,255,0.03);
+      --glass-2: rgba(11,115,255,0.06);
+    }
+    *{box-sizing:border-box;font-family:Inter,system-ui,Segoe UI,Roboto,'Helvetica Neue',Arial}
+    body{margin:0;background:linear-gradient(180deg,var(--bg) 0%, #071026 100%);color:#e6f0ff;min-height:100vh}
+    .container{max-width:1100px;margin:32px auto;padding:24px}
+    header{display:flex;align-items:center;gap:18px}
+    .logo{width:64px;height:64px;border-radius:12px;background:linear-gradient(135deg,var(--accent),#2bb7ff);display:flex;align-items:center;justify-content:center;font-weight:800;color:#051430}
+    h1{margin:0;font-size:20px}
+    p.lead{color:var(--muted);margin:6px 0 0}
+
+    .grid{display:grid;grid-template-columns:360px 1fr;gap:20px;margin-top:22px}
+    .panel{background:var(--card);border-radius:12px;padding:18px;box-shadow:0 6px 22px rgba(3,10,20,0.6)}
+
+    /* Left column */
+    .modes-list{display:flex;flex-direction:column;gap:10px}
+    .mode-btn{background:var(--glass);border:1px solid rgba(255,255,255,0.04);padding:12px;border-radius:10px;cursor:pointer;color:inherit;display:flex;align-items:center;gap:12px}
+    .mode-btn.active{background:linear-gradient(90deg,var(--glass-2), rgba(255,255,255,0.02));border:1px solid rgba(11,115,255,0.16);box-shadow:0 4px 18px rgba(11,115,255,0.08)}
+    .mode-icon{width:44px;height:44px;border-radius:8px;background:linear-gradient(180deg,rgba(255,255,255,0.03), rgba(255,255,255,0.01));display:flex;align-items:center;justify-content:center;font-weight:700}
+    .mode-meta{font-size:13px;color:var(--muted)}
+
+    /* Right column */
+    .mode-card{display:flex;flex-direction:column;gap:12px}
+    .stats{display:flex;gap:12px}
+    .stat{flex:1;background:linear-gradient(180deg, rgba(255,255,255,0.02), rgba(255,255,255,0.01));padding:12px;border-radius:8px}
+    .stat h4{margin:0;font-size:12px;color:var(--muted)}
+    .stat p{margin:6px 0 0;font-weight:600}
+
+    .controls{display:flex;gap:10px;align-items:center}
+    button.primary{background:var(--accent);color:#04102a;border:none;padding:10px 14px;border-radius:8px;cursor:pointer;font-weight:700}
+    button.ghost{background:transparent;border:1px solid rgba(255,255,255,0.06);padding:10px 14px;border-radius:8px;color:var(--muted);cursor:pointer}
+
+    .card-section{background:linear-gradient(180deg, rgba(255,255,255,0.02), rgba(255,255,255,0.01));padding:12px;border-radius:8px}
+    .small{font-size:13px;color:var(--muted)}
+
+    /* Feedback form */
+    form{display:flex;flex-direction:column;gap:8px}
+    input,textarea,select{background:transparent;border:1px solid rgba(255,255,255,0.06);padding:10px;border-radius:8px;color:inherit}
+
+    footer{margin-top:22px;color:var(--muted);font-size:13px;text-align:center}
+
+    /* Responsive */
+    @media (max-width:980px){.grid{grid-template-columns:1fr;}.logo{display:none}}
+  </style>
+</head>
+<body>
+  <div class="container">
+    <header>
+      <div class="logo">MM</div>
+      <div>
+        <h1>Multi-Mode Brain Simulator — Demo</h1>
+        <p class="lead">Interactive demo: mode simulations, binaural preview, simulated EEG dashboard & feedback form.</p>
+      </div>
+    </header>
+
+    <div class="grid">
+      <aside class="panel">
+        <h3 style="margin-top:0">Modes</h3>
+        <div class="modes-list" id="modesList"></div>
+
+        <div style="height:12px"></div>
+        <div class="card-section">
+          <h4 style="margin:0">Device Settings</h4>
+          <p class="small">Demo settings for audio volume and simulated intensity.</p>
+          <label class="small">Volume <input id="volume" type="range" min="0" max="1" step="0.01" value="0.6"></label>
+          <label class="small">Intensity <input id="intensity" type="range" min="0" max="1" step="0.01" value="0.6"></label>
+          <div style="height:8px"></div>
+          <button class="primary" id="connectBtn">Connect (Simulated)</button>
+          <button class="ghost" id="btTest">Bluetooth (Placeholder)</button>
+        </div>
+      </aside>
+
+      <main class="panel">
+        <div class="mode-card">
+          <div style="display:flex;justify-content:space-between;align-items:center">
+            <div>
+              <h2 id="modeTitle" style="margin:0">Select a mode</h2>
+              <div class="small" id="modeRegion">Target region — </div>
+            </div>
+            <div class="controls">
+              <button class="primary" id="playBtn">Play</button>
+              <button class="ghost" id="stopBtn">Stop</button>
+            </div>
+          </div>
+
+          <div class="stats">
+            <div class="stat"><h4>Simulation</h4><p id="modeType">—</p></div>
+            <div class="stat"><h4>Feedback</h4><p id="modeFeedback">—</p></div>
+            <div class="stat"><h4>Components</h4><p id="modeComponents">—</p></div>
+          </div>
+
+          <div class="card-section">
+            <h4 style="margin:0">Description</h4>
+            <p class="small" id="modeDesc">Choose a mode on the left to see details. The audio preview generates binaural beat tones (client-side) to demonstrate entrainment frequencies.</p>
+          </div>
+
+          <div style="display:flex;gap:12px;margin-top:12px;align-items:flex-start">
+            <div style="flex:1" class="card-section">
+              <h4 style="margin:0">Simulated EEG</h4>
+              <canvas id="eegChart" height="140"></canvas>
+            </div>
+            <div style="width:260px" class="card-section">
+              <h4 style="margin:0">Quick Controls</h4>
+              <p class="small">Preview binaural beat (left/right tone difference). Use intensity to adjust amplitude.</p>
+              <label class="small">Binaural On <input type="checkbox" id="binauralToggle" checked></label>
+              <div style="height:8px"></div>
+              <button class="primary" id="saveFeedback">Save Feedback</button>
+            </div>
+          </div>
+
+          <div style="margin-top:12px" class="card-section">
+            <h4 style="margin:0">User Feedback</h4>
+            <form id="feedbackForm">
+              <input id="name" placeholder="Your name (optional)" />
+              <select id="userGroup"><option value="student">Student</option><option value="professional">Professional</option><option value="elderly">Elderly</option></select>
+              <textarea id="comments" rows="3" placeholder="Short feedback..."></textarea>
+              <button type="submit" class="primary">Submit Feedback</button>
+            </form>
+            <div id="feedbackList" style="margin-top:8px;max-height:140px;overflow:auto"></div>
+          </div>
+
+        </div>
+      </main>
+    </div>
+
+    <footer class="panel" style="margin-top:20px">
+      <strong>Nirmala Bhavan Higher Secondary School</strong> — Multi-Mode Brain Simulator project • Students: Vinaya Wilfred & Asraya S. Pradeep • Class 12B
+    </footer>
+  </div>
+
+  <!-- External libs -->
+  <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+
+  <script>
+    // Mode definitions (matches the PDF report)
+    const modes = [
+      {id:'attention', title:'Attention Mode', region:'Prefrontal Cortex', desc:'Improves sustained focus and decision-making using beta-band entrainment.', type:'Beta (14–30 Hz)', feedback:'Visual/auditory EEG-based feedback', components:['EEG Sensor','Audio DAC','LED Array'], baseFreq:20},
+      {id:'creative', title:'Creative Mode', region:'Right Hemisphere', desc:'Enhances divergent thinking and creativity via alpha entrainment.', type:'Alpha (8–12 Hz)', feedback:'EEG relaxation feedback', components:['EEG','Audio generator','Bluetooth'], baseFreq:10},
+      {id:'memory', title:'Memory Mode', region:'Hippocampus', desc:'Supports encoding and recall by theta stimulation.', type:'Theta (4–7 Hz)', feedback:'Memory test loop', components:['EEG','Binaural audio','MCU'], baseFreq:6},
+      {id:'sleep', title:'Sleeping Mode', region:'Thalamus & Cortex', desc:'Promotes sleep readiness by delta synchronization.', type:'Delta (1–4 Hz)', feedback:'Heart rate & EEG feedback', components:['EEG','Audio','Vibration motor'], baseFreq:2},
+      {id:'stress', title:'Stress Management Mode', region:'Amygdala', desc:'Reduces anxiety using alpha-theta transition therapy.', type:'Alpha-Theta (7–9 Hz transition)', feedback:'EEG relaxation index', components:['EEG','Audio driver','Bluetooth'], baseFreq:8},
+      {id:'relax', title:'Relaxation Mode', region:'Temporal & Parietal', desc:'Encourages calm using slow alpha/theta stimulation.', type:'Slow alpha/theta', feedback:'Comfort rating', components:['EEG','Audio unit','LED ring'], baseFreq:7},
+      {id:'focus', title:'Focus Mode', region:'Anterior Cingulate Cortex', desc:'Enhances task-orientated concentration via high-beta entrainment.', type:'High Beta (18–30 Hz)', feedback:'Attention index', components:['EEG','MCU','LED strip'], baseFreq:24}
+    ];
+
+    // Build modes list
+    const modesList = document.getElementById('modesList');
+    let currentMode = null;
+    modes.forEach(m=>{
+      const btn = document.createElement('button');
+      btn.className='mode-btn';
+      btn.innerHTML = `<div class="mode-icon">${m.title.split(' ')[0].charAt(0)}</div><div style="text-align:left"><strong>${m.title}</strong><div class='mode-meta'>${m.type} • ${m.region}</div></div>`;
+      btn.onclick = ()=>selectMode(m.id, btn);
+      modesList.appendChild(btn);
+    });
+
+    function selectMode(id, btnEl){
+      document.querySelectorAll('.mode-btn').forEach(b=>b.classList.remove('active'));
+      btnEl.classList.add('active');
+      const m = modes.find(x=>x.id===id); currentMode = m; updateRight(m);
+    }
+
+    // Right column update
+    function updateRight(m){
+      document.getElementById('modeTitle').innerText = m.title;
+      document.getElementById('modeRegion').innerText = 'Target region — '+m.region;
+      document.getElementById('modeType').innerText = m.type;
+      document.getElementById('modeFeedback').innerText = m.feedback;
+      document.getElementById('modeComponents').innerText = m.components.join(', ');
+      document.getElementById('modeDesc').innerText = m.desc;
+      // update chart baseline
+      eegBase = m.baseFreq;
+    }
+
+    // Simple EEG simulation chart
+    const ctx = document.getElementById('eegChart').getContext('2d');
+    const data = {labels:Array.from({length:80},(_,i)=>i), datasets:[{label:'Simulated EEG (µV)',data:Array.from({length:80},()=>Math.random()*5+6),fill:true}]};
+    const eegChart = new Chart(ctx,{type:'line',data:data,options:{animation:false,plugins:{legend:{display:false}},scales:{y:{min:0,max:20},x:{display:false}}}});
+    let eegBase = 10;
+    function tickSim(){
+      // push new simulated value influenced by base freq and intensity
+      const intensity = parseFloat(document.getElementById('intensity').value);
+      const v = Math.max(0,(Math.sin(Date.now()/1000*eegBase*0.1)*4 + eegBase*0.2) * (0.6+intensity));
+      data.datasets[0].data.push(v+Math.random()*2);
+      data.datasets[0].data.shift();
+      eegChart.update();
+    }
+    setInterval(tickSim,300);
+
+    // Audio: binaural beat generator using WebAudio
+    let audioCtx=null; let leftOsc=null; let rightOsc=null; let gainNode=null;
+    function startAudio(){
+      if(!currentMode) return alert('Please select a mode first');
+      if(!audioCtx){
+        audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+        // create channel splitter via stereo panner technique
+      }
+      const vol = parseFloat(document.getElementById('volume').value);
+      const base = 220; // base carrier
+      const beat = currentMode.baseFreq; // target beat
+
+      // create oscillators
+      leftOsc = audioCtx.createOscillator(); rightOsc = audioCtx.createOscillator();
+      const leftGain = audioCtx.createGain(), rightGain = audioCtx.createGain();
+      gainNode = audioCtx.createGain(); gainNode.gain.value = vol*0.6;
+
+      // left/right frequency offset to produce binaural beat
+      leftOsc.frequency.value = base - beat/2;
+      rightOsc.frequency.value = base + beat/2;
+      leftOsc.type='sine'; rightOsc.type='sine';
+
+      const merger = audioCtx.createChannelMerger(2);
+      leftOsc.connect(leftGain); rightOsc.connect(rightGain);
+      leftGain.connect(merger,0,0); rightGain.connect(merger,0,1);
+      merger.connect(gainNode); gainNode.connect(audioCtx.destination);
+
+      const intensity = parseFloat(document.getElementById('intensity').value);
+      leftGain.gain.value = rightGain.gain.value = 0.6*intensity;
+
+      leftOsc.start(); rightOsc.start();
+    }
+    function stopAudio(){
+      if(!audioCtx) return;
+      try{ leftOsc.stop(); rightOsc.stop(); }catch(e){}
+      audioCtx.close(); audioCtx=null; leftOsc=null; rightOsc=null; gainNode=null;
+    }
+
+    document.getElementById('playBtn').addEventListener('click',()=>{
+      startAudio();
+    });
+    document.getElementById('stopBtn').addEventListener('click',()=>{
+      stopAudio();
+    });
+
+    // Simulated connect and bluetooth placeholder
+    document.getElementById('connectBtn').addEventListener('click',()=>{
+      alert('Device connected (simulated). For real hardware, integrate ESP32 Bluetooth pairing here.');
+    });
+    document.getElementById('btTest').addEventListener('click',()=>{
+      alert('Bluetooth control is a placeholder in this demo. Web Bluetooth API integration is required for real device control.');
+    });
+
+    // Feedback form storage & list
+    const feedbackListEl = document.getElementById('feedbackList');
+    function loadFeedback(){
+      const arr = JSON.parse(localStorage.getItem('mm_feedback')||'[]');
+      feedbackListEl.innerHTML = arr.map(f=>`<div style="padding:8px;border-radius:6px;margin-bottom:6px;background:rgba(255,255,255,0.02)"><strong>${escapeHtml(f.name||'Anon')}</strong> <span style="color:var(--muted)">(${f.group})</span><div style="font-size:13px;color:var(--muted);margin-top:6px">${escapeHtml(f.comment)}</div></div>`).join('');
+    }
+    function escapeHtml(s){return s?String(s).replace(/[&<>\"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c])):''}
+    document.getElementById('feedbackForm').addEventListener('submit',e=>{
+      e.preventDefault();
+      const name=document.getElementById('name').value.trim();
+      const group=document.getElementById('userGroup').value; const comment=document.getElementById('comments').value.trim();
+      const arr = JSON.parse(localStorage.getItem('mm_feedback')||'[]');
+      arr.unshift({name,group,comment,date:new Date().toISOString()});
+      if(arr.length>50) arr.pop();
+      localStorage.setItem('mm_feedback',JSON.stringify(arr));
+      loadFeedback();
+      document.getElementById('comments').value='';
+      alert('Thank you — feedback saved locally.');
+    });
+    document.getElementById('saveFeedback').addEventListener('click',()=>{
+      if(!currentMode) return alert('Select a mode to save a quick feedback snapshot.');
+      const arr = JSON.parse(localStorage.getItem('mm_feedback')||'[]');
+      arr.unshift({name:'Quick Snapshot',group:'auto',comment:`Snapshot for ${currentMode.title} — intensity:${document.getElementById('intensity').value}`,date:new Date().toISOString()});
+      localStorage.setItem('mm_feedback',JSON.stringify(arr)); loadFeedback();
+    });
+
+    loadFeedback();
+
+    // Auto-select first mode
+    selectMode('attention', document.querySelector('.mode-btn'));
+
+  </script>
+</body>
+</html>
